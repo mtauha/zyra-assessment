@@ -7,6 +7,7 @@ from typing import Optional
 from google import genai
 from google.genai import types
 
+from pipeline.config import GEMINI_MODEL
 from pipeline.models import CrawledLink, DiscoveredPage, DiscoveryResponse
 
 logger = logging.getLogger(__name__)
@@ -178,7 +179,7 @@ def _llm_rank(
     try:
         def _call():
             return client.models.generate_content(
-                model="gemini-1.5-flash",
+                model=GEMINI_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",

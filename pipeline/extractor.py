@@ -9,6 +9,7 @@ from bs4 import BeautifulSoup
 from google import genai
 from google.genai import types
 
+from pipeline.config import GEMINI_MODEL
 from pipeline.models import AdmissionsExtraction, DiscoveredPage, TuitionExtraction
 from schema import Contact, Location, Overview, PageMetadata, UniversityData
 
@@ -228,7 +229,7 @@ def _extract_admissions(url: str, content: str) -> Optional[AdmissionsExtraction
     try:
         def _call():
             return client.models.generate_content(
-                model="gemini-1.5-flash",
+                model=GEMINI_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
@@ -248,7 +249,7 @@ def _extract_tuition(url: str, content: str) -> Optional[TuitionExtraction]:
     try:
         def _call():
             return client.models.generate_content(
-                model="gemini-1.5-flash",
+                model=GEMINI_MODEL,
                 contents=prompt,
                 config=types.GenerateContentConfig(
                     response_mime_type="application/json",
