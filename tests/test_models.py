@@ -84,8 +84,6 @@ def test_schema_contract_page_metadata_fields():
 
 def test_deadline_type_enum_values():
     assert DeadlineType.EARLY_DECISION.value == "Early Decision"
-    assert DeadlineType.EARLY_DECISION_I.value == "Early Decision I"
-    assert DeadlineType.EARLY_DECISION_II.value == "Early Decision II"
     assert DeadlineType.REGULAR_DECISION.value == "Regular Decision"
     assert DeadlineType.TRANSFER_ADMISSION.value == "Transfer Admission"
 

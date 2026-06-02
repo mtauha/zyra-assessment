@@ -30,8 +30,6 @@ class TuitionItem(BaseModel):
 
 class DeadlineType(str, Enum):
     EARLY_DECISION = "Early Decision"
-    EARLY_DECISION_I = "Early Decision I"
-    EARLY_DECISION_II = "Early Decision II"
     REGULAR_DECISION = "Regular Decision"
     TRANSFER_ADMISSION = "Transfer Admission"
 

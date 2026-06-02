@@ -150,8 +150,8 @@ Do NOT fabricate, infer, or guess values.
 Rules:
 - TuitionItem.cost must be an integer (strip $, commas, "per year", etc.)
 - currency must be an ISO 4217 code (e.g. "USD")
-- deadline_type must be one of: "Early Decision", "Early Decision I", "Early Decision II", "Regular Decision", "Transfer Admission"
-  Use "Early Decision I" / "Early Decision II" when the page distinguishes rounds (e.g. ED1/ED2, Round 1/Round 2)
+- deadline_type must be one of: "Early Decision", "Regular Decision", "Transfer Admission"
+  When the page distinguishes Early Decision rounds (ED I / ED II, Round 1 / Round 2), use deadline_type "Early Decision" for both and record the round in the notes field (e.g. notes="Early Decision I" or notes="Early Decision II")
 - Return null, not "N/A", "unknown", or empty strings for missing values
 
 Page URL: {url}
