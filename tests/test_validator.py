@@ -137,6 +137,31 @@ def test_deadline_valid_long_format_no_warning():
     assert date_warnings == []
 
 
+def test_empty_string_university_name_is_error():
+    result = _full_result()
+    result.overview.university_name = ""
+    issues = validate(result)
+    errors = [i for i in issues if i.severity == IssueSeverity.ERROR]
+    assert any(i.field == "overview.university_name" for i in errors)
+
+
+def test_deadline_digit_embedded_string_is_warning():
+    result = _full_result()
+    result.admission_deadlines[0].deadline_date = "ID-20245"
+    issues = validate(result)
+    warnings = [i for i in issues if i.severity == IssueSeverity.WARNING]
+    assert any(i.field == "admission_deadlines[0].deadline_date" for i in warnings)
+
+
+def test_overview_none_emits_only_name_error():
+    result = _full_result()
+    result.overview = None
+    issues = validate(result)
+    assert len(issues) == 1
+    assert issues[0].field == "overview.university_name"
+    assert issues[0].severity == IssueSeverity.ERROR
+
+
 def test_multiple_tuition_items_each_checked():
     result = _full_result()
     result.tuition_breakdown = [

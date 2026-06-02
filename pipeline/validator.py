@@ -3,14 +3,14 @@ import re
 from pipeline.models import IssueSeverity, QualityIssue
 from schema import UniversityData
 
-_YEAR_RE = re.compile(r"\d{4}")
+_YEAR_RE = re.compile(r"\b(19|20)\d{2}\b")
 
 
 def validate(result: UniversityData) -> list[QualityIssue]:
     issues: list[QualityIssue] = []
 
     # --- Error checks ---
-    if not result.overview or result.overview.university_name is None:
+    if not result.overview or not result.overview.university_name:
         issues.append(QualityIssue(
             severity=IssueSeverity.ERROR,
             field="overview.university_name",
