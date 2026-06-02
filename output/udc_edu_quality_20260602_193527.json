@@ -1,0 +1,61 @@
+{
+  "domain": "https://udc.edu",
+  "generated_at": "2026-06-02T19:35:27",
+  "issues": [
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[0].deadline_date",
+      "message": "deadline_date 'August 1' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[1].deadline_date",
+      "message": "deadline_date 'Apr 30' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[2].deadline_date",
+      "message": "deadline_date 'January 1' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[3].deadline_date",
+      "message": "deadline_date 'Sep 1' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[4].deadline_date",
+      "message": "deadline_date 'May 1' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[5].deadline_date",
+      "message": "deadline_date 'May 15' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[6].deadline_date",
+      "message": "deadline_date 'March 15' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[7].deadline_date",
+      "message": "deadline_date 'February 15' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[8].deadline_date",
+      "message": "deadline_date 'October 15' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[9].deadline_date",
+      "message": "deadline_date 'September 15' does not contain a 4-digit year"
+    },
+    {
+      "severity": "warning",
+      "field": "admission_deadlines[10].deadline_date",
+      "message": "deadline_date 'April 15' does not contain a 4-digit year"
+    }
+  ]
+}
