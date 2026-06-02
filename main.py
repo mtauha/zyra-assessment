@@ -101,11 +101,12 @@ def _run_domain(domain: str) -> _DomainResult:
     output_path = Path("output") / f"{slug}.json"
     output_path.write_text(result.model_dump_json(indent=2), encoding="utf-8")
 
-    timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+    now = datetime.now()
+    timestamp = now.strftime("%Y%m%d_%H%M%S")
     report_path = Path("output") / f"{slug}_quality_{timestamp}.json"
     report_data = {
         "domain": domain,
-        "generated_at": datetime.now().isoformat(timespec="seconds"),
+        "generated_at": now.isoformat(timespec="seconds"),
         "issues": [issue.model_dump() for issue in issues],
     }
     report_path.write_text(json.dumps(report_data, indent=2), encoding="utf-8")
@@ -158,7 +159,11 @@ def main(argv: list[str] | None = None) -> int:
         logger.error("GEMINI_API_KEY not set. Add it to .env or environment.")
         return 1
 
-    domains = _collect_domains(args)
+    try:
+        domains = _collect_domains(args)
+    except FileNotFoundError as exc:
+        logger.error(f"Cannot read domains file: {exc}")
+        return 1
     if not domains:
         parser.error("Provide at least one --domain URL or --domains-file path.")
 
