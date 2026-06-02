@@ -5,4 +5,7 @@ __pycache__/
 .pytest_cache/
 output/
 !output/.gitkeep
+!output/www_bucknell_edu.json
+!output/salisbury_edu.json
+!output/udc_edu.json
 .venv/
