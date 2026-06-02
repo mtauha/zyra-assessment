@@ -15,6 +15,15 @@ TIMEOUT_SECONDS = 10
 USER_AGENT = "Mozilla/5.0 (compatible; UniversityETL/1.0)"
 AUTH_PATH_PATTERNS = {"/login", "/auth", "/signin", "/sso", "/cas", "/saml", "/portal"}
 
+MAX_DEPTH1_PAGES = 50
+MAX_DEPTH2_FETCHES = 100
+
+_DISCOVERY_TOKENS = frozenset({
+    "admissions", "admission", "apply", "application", "deadline", "deadlines",
+    "tuition", "cost", "fees", "financial", "aid", "scholarship", "payment",
+    "enroll", "pricing", "afford", "expenses", "billing",
+})
+
 
 def normalize_url(href: str, base_url: str) -> Optional[str]:
     """Resolve relative URLs and strip fragments. Returns None for non-HTTP schemes."""
@@ -125,6 +134,13 @@ def lightweight_fetch(
         return None, []
 
 
+def _link_relevance(url: str, anchor: str) -> int:
+    """Score a link by keyword overlap in its URL path and anchor text."""
+    path = urlparse(url).path.lower()
+    text = anchor.lower() + " " + path
+    return sum(1 for token in _DISCOVERY_TOKENS if token in text)
+
+
 def crawl(domain: str, session: Optional[requests.Session] = None) -> list[CrawledLink]:
     """
     Crawl a university domain up to depth 2.
@@ -150,10 +166,14 @@ def crawl(domain: str, session: Optional[requests.Session] = None) -> list[Crawl
 
     depth1_links = collect_links(homepage_soup, canonical_domain, base_host)
 
-    # Depth 1: fetch each depth-1 page to collect depth-2 links
+    # Depth 1: full-fetch top candidates sorted by keyword relevance
+    sorted_d1 = sorted(depth1_links, key=lambda ua: _link_relevance(ua[0], ua[1]), reverse=True)
+    fetch_d1 = sorted_d1[:MAX_DEPTH1_PAGES]
+    logger.info(f"Depth-1: fetching {len(fetch_d1)} of {len(depth1_links)} candidate pages")
+
     visited: dict[str, tuple[Optional[str], list[str]]] = {}
     depth2_raw: set[tuple[str, str]] = set()
-    for url, anchor in depth1_links:
+    for url, anchor in fetch_d1:
         page_result = fetch_page(url, session)
         if not page_result:
             continue
@@ -170,10 +190,13 @@ def crawl(domain: str, session: Optional[requests.Session] = None) -> list[Crawl
         title, headings = visited.get(url, (None, []))
         candidates[url] = (anchor, title, headings)
 
-    # Depth 2: lightweight-fetch new candidates not already visited
-    for url, anchor in depth2_raw:
-        if url in candidates:
-            continue
+    # Depth 2: sort by keyword relevance, cap, then lightweight-fetch
+    new_d2 = [(url, anchor) for url, anchor in depth2_raw if url not in candidates]
+    sorted_d2 = sorted(new_d2, key=lambda ua: _link_relevance(ua[0], ua[1]), reverse=True)
+    fetch_d2 = sorted_d2[:MAX_DEPTH2_FETCHES]
+    logger.info(f"Depth-2: {len(new_d2)} candidates, lightweight-fetching top {len(fetch_d2)}")
+
+    for url, anchor in fetch_d2:
         title, headings = lightweight_fetch(url, session)
         if title is not None:
             candidates[url] = (anchor, title, headings)
