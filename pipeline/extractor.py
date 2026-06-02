@@ -150,7 +150,8 @@ Do NOT fabricate, infer, or guess values.
 Rules:
 - TuitionItem.cost must be an integer (strip $, commas, "per year", etc.)
 - currency must be an ISO 4217 code (e.g. "USD")
-- deadline_type must be one of: "Early Decision", "Regular Decision", "Transfer Admission"
+- deadline_type must be one of: "Early Decision", "Early Decision I", "Early Decision II", "Regular Decision", "Transfer Admission"
+  Use "Early Decision I" / "Early Decision II" when the page distinguishes rounds (e.g. ED1/ED2, Round 1/Round 2)
 - Return null, not "N/A", "unknown", or empty strings for missing values
 
 Page URL: {url}
@@ -300,9 +301,26 @@ def extract(discovered_pages: list[DiscoveredPage]) -> UniversityData:
             all_tuition_breakdown.extend(result.tuition_breakdown)
             merged_overview = _merge_overview(merged_overview, result.overview)
 
+    # Deduplicate lists: same key seen across multiple pages should appear once
+    seen_tuition: set[tuple] = set()
+    deduped_tuition = []
+    for item in all_tuition_breakdown:
+        key = (item.fee_type, item.cost)
+        if key not in seen_tuition:
+            seen_tuition.add(key)
+            deduped_tuition.append(item)
+
+    seen_deadlines: set[tuple] = set()
+    deduped_deadlines = []
+    for item in all_admission_deadlines:
+        key = (item.deadline_type, item.deadline_date)
+        if key not in seen_deadlines:
+            seen_deadlines.add(key)
+            deduped_deadlines.append(item)
+
     return UniversityData(
         overview=merged_overview,
-        tuition_breakdown=all_tuition_breakdown,
-        admission_deadlines=all_admission_deadlines,
+        tuition_breakdown=deduped_tuition,
+        admission_deadlines=deduped_deadlines,
         page_metadata=metadata,
     )
