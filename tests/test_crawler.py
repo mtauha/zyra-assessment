@@ -126,6 +126,7 @@ def test_lightweight_fetch_extracts_title_and_headings(mock_sleep):
     mock_response.text = html
     mock_response.url = "https://www.bucknell.edu/admissions/"
     mock_response.history = []
+    mock_response.headers = {"content-type": "text/html; charset=UTF-8"}
     mock_session.get.return_value = mock_response
 
     title, headings = lightweight_fetch("https://www.bucknell.edu/admissions/", mock_session)
@@ -160,6 +161,7 @@ def test_crawl_uses_canonical_host_after_redirect(mock_sleep):
         resp.history = []
         resp.status_code = 200
         resp.text = homepage_html
+        resp.headers = {"content-type": "text/html; charset=UTF-8"}
         # Simulate redirect: input was bucknell.edu, final URL is www.bucknell.edu
         resp.url = "https://www.bucknell.edu/"
         return resp
@@ -208,18 +210,23 @@ def test_crawl_returns_crawled_links(mock_sleep):
         if url.rstrip("/") == "https://www.bucknell.edu":
             resp.status_code = 200
             resp.text = homepage_html
+            resp.headers = {"content-type": "text/html; charset=UTF-8"}
         elif "admissions" in url and "deadlines" not in url:
             resp.status_code = 200
             resp.text = admissions_html
+            resp.headers = {"content-type": "text/html; charset=UTF-8"}
         elif "tuition" in url:
             resp.status_code = 200
             resp.text = tuition_html
+            resp.headers = {"content-type": "text/html; charset=UTF-8"}
         elif "deadlines" in url:
             resp.status_code = 200
             resp.text = deadlines_html
+            resp.headers = {"content-type": "text/html; charset=UTF-8"}
         else:
             resp.status_code = 404
             resp.text = ""
+            resp.headers = {}
         return resp
 
     mock_session = MagicMock()

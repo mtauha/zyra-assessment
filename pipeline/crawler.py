@@ -3,6 +3,7 @@ import time
 from typing import Optional
 from urllib.parse import urljoin, urldefrag, urlparse
 
+import certifi
 import requests
 from bs4 import BeautifulSoup
 
@@ -53,7 +54,14 @@ def is_auth_redirect(
 def make_session() -> requests.Session:
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
+    session.verify = certifi.where()  # use bundled CA certs for cross-platform SSL
     return session
+
+
+def _is_html_response(response: requests.Response) -> bool:
+    """Return True only for text/html responses."""
+    content_type = response.headers.get("content-type", "")
+    return "text/html" in content_type
 
 
 def fetch_page(
@@ -65,6 +73,9 @@ def fetch_page(
         response = session.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
         if response.status_code != 200:
             logger.warning(f"Non-200 ({response.status_code}) for {url}")
+            return None
+        if not _is_html_response(response):
+            logger.debug(f"Skipping non-HTML response for {url}")
             return None
         soup = BeautifulSoup(response.text, "html.parser")
         if is_auth_redirect(response, url, soup):
@@ -101,6 +112,9 @@ def lightweight_fetch(
         response = session.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
         if response.status_code != 200:
             return None, []
+        if not _is_html_response(response):
+            logger.debug(f"Skipping non-HTML response for {url}")
+            return None, []
         soup = BeautifulSoup(response.text, "html.parser")
         if is_auth_redirect(response, url, soup):
             return None, []
@@ -108,7 +122,8 @@ def lightweight_fetch(
         title = title_tag.get_text(strip=True) if title_tag else None
         headings = [h.get_text(strip=True) for h in soup.find_all(["h1", "h2"])]
         return title, headings
-    except requests.RequestException:
+    except (requests.RequestException, ValueError) as exc:
+        logger.debug(f"lightweight_fetch failed for {url}: {exc}")
         return None, []
 
 
