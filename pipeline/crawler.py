@@ -3,7 +3,6 @@ import time
 from typing import Optional
 from urllib.parse import urljoin, urldefrag, urlparse
 
-import certifi
 import requests
 from bs4 import BeautifulSoup
 
@@ -54,7 +53,6 @@ def is_auth_redirect(
 def make_session() -> requests.Session:
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
-    session.verify = certifi.where()  # use bundled CA certs for cross-platform SSL
     return session
 
 
