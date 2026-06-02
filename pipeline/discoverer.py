@@ -10,7 +10,7 @@ from google.genai import types
 from pipeline.config import (
     GEMINI_API_KEY, GEMINI_MODEL, GEMINI_RETRY_COUNT, GEMINI_RETRY_BACKOFF,
     DISCOVERY_CONFIDENCE_THRESHOLD, DISCOVERY_KEYWORD_SCORE_THRESHOLD,
-    DISCOVERY_MAX_PAGES_PER_CATEGORY,
+    DISCOVERY_MAX_PAGES_PER_CATEGORY, build_discovery_prompt,
 )
 from pipeline.models import CrawledLink, DiscoveredPage, DiscoveryResponse
 
@@ -112,36 +112,7 @@ def shortlist_candidates(
     return candidates[:DISCOVERY_MAX_PAGES_PER_CATEGORY]
 
 
-def _build_discovery_prompt(
-    candidates: list[tuple[CrawledLink, int]], category: str
-) -> str:
-    lines = [
-        f"You are identifying which URLs are most likely to contain university {category} information.",
-        "",
-        "Confidence scoring guide:",
-        "  1.0 — URL or link text explicitly names the target",
-        '        (e.g. "Admissions Deadlines", "Tuition & Fees")',
-        "  0.8 — Clearly related section",
-        '        (e.g. "Apply Now", "Cost of Attendance", "Financial Aid")',
-        "  0.6 — Plausibly relevant but indirect",
-        '        (e.g. "Enrollment", "Paying for College", "Undergraduate Aid")',
-        "  0.4 — Weak signal, ambiguous",
-        "  0.2 — Unlikely but included for completeness",
-        "",
-        "Return only pages with confidence >= 0.5.",
-        f'Each returned page must have category set to "{category}".',
-        "",
-        "Candidate pages:",
-    ]
-    for link, score in candidates:
-        lines.append(f"  URL: {link.url}")
-        lines.append(f"  Anchor text: {link.anchor_text}")
-        if link.page_title:
-            lines.append(f"  Page title: {link.page_title}")
-        if link.headings:
-            lines.append(f"  Headings: {', '.join(link.headings[:3])}")
-        lines.append("")
-    return "\n".join(lines)
+
 
 
 def _parse_llm_response(response_text: str, model_cls: type) -> object:
@@ -176,7 +147,7 @@ def _llm_rank(
 ) -> list[DiscoveredPage]:
     """Ask Gemini to rank shortlisted candidates. Returns validated DiscoveredPage list."""
     client = genai.Client(api_key=GEMINI_API_KEY)
-    prompt = _build_discovery_prompt(candidates, category)
+    prompt = build_discovery_prompt(candidates, category)
     try:
         def _call():
             return client.models.generate_content(

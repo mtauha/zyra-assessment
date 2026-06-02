@@ -20,3 +20,17 @@ DISCOVERY_MAX_PAGES_PER_CATEGORY: int = 2    # top-N pages per category sent to 
 
 # --- Extraction ---
 EXTRACTION_MAX_CONTENT_CHARS: int = 32_000   # max cleaned page content sent to LLM (~8k tokens)
+
+# --- Prompts ---
+from pipeline.prompts.extraction import EXTRACTION_PROMPT
+from pipeline.prompts.discovery import build_discovery_prompt
+
+__all__ = [
+    "GEMINI_API_KEY", "GEMINI_MODEL", "GEMINI_RETRY_COUNT", "GEMINI_RETRY_BACKOFF",
+    "CRAWL_DELAY", "CRAWL_TIMEOUT", "CRAWL_USER_AGENT",
+    "CRAWL_MAX_DEPTH1_PAGES", "CRAWL_MAX_DEPTH2_FETCHES",
+    "DISCOVERY_CONFIDENCE_THRESHOLD", "DISCOVERY_KEYWORD_SCORE_THRESHOLD",
+    "DISCOVERY_MAX_PAGES_PER_CATEGORY",
+    "EXTRACTION_MAX_CONTENT_CHARS",
+    "EXTRACTION_PROMPT", "build_discovery_prompt",
+]
