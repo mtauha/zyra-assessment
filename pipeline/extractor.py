@@ -213,7 +213,7 @@ def _fetch_and_clean(url: str) -> Optional[tuple[str, requests.Response, Beautif
             logger.warning(f"Auth wall detected during extraction at {url}, skipping")
             return None
         cleaned = clean_page(soup)
-        if len(cleaned) < 50:
+        if len(cleaned) < 100:
             logger.warning(f"Page too short after cleaning ({len(cleaned)} chars): {url}")
             return None
         return cleaned, response, soup

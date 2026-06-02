@@ -206,7 +206,12 @@ AUTH_PAGE = DiscoveredPage(
 HOMEPAGE_HTML = """
 <html>
 <head><title>Test University</title></head>
-<body><h1>Welcome</h1><p>Best university for admissions deadlines and tuition fees.</p></body>
+<body>
+  <h1>Welcome to Test University</h1>
+  <p>Test University offers excellent programs in admissions and financial aid.</p>
+  <p>Our tuition fees are competitive. Apply by the deadline for early decision.</p>
+  <p>Contact our admissions office for more information about cost of attendance.</p>
+</body>
 </html>
 """
 
