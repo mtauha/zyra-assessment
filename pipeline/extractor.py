@@ -138,6 +138,170 @@ def _merge_overview(a: Optional[Overview], b: Optional[Overview]) -> Optional[Ov
     )
 
 
-# Stubs for LLM extraction (implemented in Task 7)
+from pipeline.crawler import is_auth_redirect
+
+EXTRACTION_PROMPT = """\
+You are extracting university data from a web page.
+Extract ONLY information explicitly stated on the page.
+Return null for any field you cannot find with reasonable confidence.
+Do NOT fabricate, infer, or guess values.
+
+Rules:
+- TuitionItem.cost must be an integer (strip $, commas, "per year", etc.)
+- currency must be an ISO 4217 code (e.g. "USD")
+- deadline_type must be one of: "Early Decision", "Regular Decision", "Transfer Admission"
+- Return null, not "N/A", "unknown", or empty strings for missing values
+
+Page URL: {url}
+Page content:
+{content}"""
+
+
+def _parse_llm_response(response_text: str, model_cls: type) -> object:
+    """Parse and Pydantic-validate a Gemini JSON response. Raises on failure."""
+    return model_cls.model_validate_json(response_text)
+
+
+def _gemini_with_retry(fn, retries: int = 2, backoff: float = 5.0):
+    """Retry fn() on transient errors with exponential backoff. ValidationError is not retried."""
+    from pydantic import ValidationError
+    last_exc: Exception = Exception("no attempts made")
+    for attempt in range(retries + 1):
+        try:
+            return fn()
+        except ValidationError:
+            raise
+        except Exception as exc:
+            last_exc = exc
+            if attempt < retries:
+                logger.warning(f"Gemini call failed (attempt {attempt+1}): {exc}. Retrying in {backoff}s")
+                time.sleep(backoff)
+                backoff *= 2
+    logger.error(f"Gemini call failed after {retries+1} attempts: {last_exc}")
+    raise last_exc
+
+
+def _get_page_metadata(
+    url: str, response: requests.Response, soup: BeautifulSoup
+) -> PageMetadata:
+    title_tag = soup.find("title")
+    page_title = title_tag.get_text(strip=True) if title_tag else None
+    return PageMetadata(
+        url=url,
+        page_title=page_title,
+        scraped_at=datetime.now(timezone.utc).isoformat(),
+        status_code=str(response.status_code),
+    )
+
+
+def _fetch_and_clean(url: str) -> Optional[tuple[str, requests.Response, BeautifulSoup]]:
+    """
+    Fetch a URL, check for auth walls, clean the HTML.
+    Returns (cleaned_text, response, soup) or None on any failure.
+    """
+    try:
+        time.sleep(DELAY_SECONDS)
+        response = requests.get(
+            url, timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT},
+            allow_redirects=True,
+        )
+        if response.status_code != 200:
+            logger.warning(f"Non-200 ({response.status_code}) for {url}")
+            return None
+        soup = BeautifulSoup(response.text, "html.parser")
+        if is_auth_redirect(response, url, soup):
+            logger.warning(f"Auth wall detected during extraction at {url}, skipping")
+            return None
+        cleaned = clean_page(soup)
+        if len(cleaned) < 50:
+            logger.warning(f"Page too short after cleaning ({len(cleaned)} chars): {url}")
+            return None
+        return cleaned, response, soup
+    except requests.RequestException as exc:
+        logger.warning(f"Fetch failed for {url}: {exc}")
+        return None
+
+
+def _extract_admissions(url: str, content: str) -> Optional[AdmissionsExtraction]:
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = EXTRACTION_PROMPT.format(url=url, content=content)
+    try:
+        def _call():
+            return client.models.generate_content(
+                model="gemini-1.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=AdmissionsExtraction,
+                ),
+            )
+        response = _gemini_with_retry(_call)
+        return _parse_llm_response(response.text, AdmissionsExtraction)
+    except Exception as exc:
+        logger.warning(f"Admissions extraction failed for {url}: {exc}")
+        return None
+
+
+def _extract_tuition(url: str, content: str) -> Optional[TuitionExtraction]:
+    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    prompt = EXTRACTION_PROMPT.format(url=url, content=content)
+    try:
+        def _call():
+            return client.models.generate_content(
+                model="gemini-1.5-flash",
+                contents=prompt,
+                config=types.GenerateContentConfig(
+                    response_mime_type="application/json",
+                    response_schema=TuitionExtraction,
+                ),
+            )
+        response = _gemini_with_retry(_call)
+        return _parse_llm_response(response.text, TuitionExtraction)
+    except Exception as exc:
+        logger.warning(f"Tuition extraction failed for {url}: {exc}")
+        return None
+
+
 def extract(discovered_pages: list[DiscoveredPage]) -> UniversityData:
-    raise NotImplementedError
+    """
+    Fetch and extract each discovered page into a category-specific schema.
+    Multiple pages per category have their lists accumulated (not overwritten).
+    Overview is deep-merged across all pages; admissions pages take precedence.
+    """
+    all_admission_deadlines = []
+    all_tuition_breakdown = []
+    merged_overview: Optional[Overview] = None
+    metadata: list[PageMetadata] = []
+
+    # Process admissions pages first so their overview takes precedence
+    admissions_pages = [p for p in discovered_pages if p.category == "admissions"]
+    tuition_pages = [p for p in discovered_pages if p.category == "tuition"]
+
+    for page in admissions_pages:
+        fetched = _fetch_and_clean(page.url)
+        if not fetched:
+            continue
+        cleaned, response, soup = fetched
+        metadata.append(_get_page_metadata(page.url, response, soup))
+        result = _extract_admissions(page.url, cleaned)
+        if result:
+            all_admission_deadlines.extend(result.admission_deadlines)
+            merged_overview = _merge_overview(merged_overview, result.overview)
+
+    for page in tuition_pages:
+        fetched = _fetch_and_clean(page.url)
+        if not fetched:
+            continue
+        cleaned, response, soup = fetched
+        metadata.append(_get_page_metadata(page.url, response, soup))
+        result = _extract_tuition(page.url, cleaned)
+        if result:
+            all_tuition_breakdown.extend(result.tuition_breakdown)
+            merged_overview = _merge_overview(merged_overview, result.overview)
+
+    return UniversityData(
+        overview=merged_overview,
+        tuition_breakdown=all_tuition_breakdown,
+        admission_deadlines=all_admission_deadlines,
+        page_metadata=metadata,
+    )
