@@ -6,17 +6,15 @@ from urllib.parse import urljoin, urldefrag, urlparse
 import requests
 from bs4 import BeautifulSoup
 
+from pipeline.config import (
+    CRAWL_DELAY, CRAWL_TIMEOUT, CRAWL_USER_AGENT,
+    CRAWL_MAX_DEPTH1_PAGES, CRAWL_MAX_DEPTH2_FETCHES,
+)
 from pipeline.models import CrawledLink
 
 logger = logging.getLogger(__name__)
 
-DELAY_SECONDS = 1.0
-TIMEOUT_SECONDS = 10
-USER_AGENT = "Mozilla/5.0 (compatible; UniversityETL/1.0)"
 AUTH_PATH_PATTERNS = {"/login", "/auth", "/signin", "/sso", "/cas", "/saml", "/portal"}
-
-MAX_DEPTH1_PAGES = 50
-MAX_DEPTH2_FETCHES = 100
 
 _DISCOVERY_TOKENS = frozenset({
     "admissions", "admission", "apply", "application", "deadline", "deadlines",
@@ -61,7 +59,7 @@ def is_auth_redirect(
 
 def make_session() -> requests.Session:
     session = requests.Session()
-    session.headers["User-Agent"] = USER_AGENT
+    session.headers["User-Agent"] = CRAWL_USER_AGENT
     return session
 
 
@@ -76,8 +74,8 @@ def fetch_page(
 ) -> Optional[tuple[requests.Response, BeautifulSoup]]:
     """Fetch a page and return (response, soup). Returns None on error or auth wall."""
     try:
-        time.sleep(DELAY_SECONDS)
-        response = session.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
+        time.sleep(CRAWL_DELAY)
+        response = session.get(url, timeout=CRAWL_TIMEOUT, allow_redirects=True)
         if response.status_code != 200:
             logger.warning(f"Non-200 ({response.status_code}) for {url}")
             return None
@@ -115,8 +113,8 @@ def lightweight_fetch(
 ) -> tuple[Optional[str], list[str]]:
     """Fetch a page and extract only its title and H1/H2 headings."""
     try:
-        time.sleep(DELAY_SECONDS)
-        response = session.get(url, timeout=TIMEOUT_SECONDS, allow_redirects=True)
+        time.sleep(CRAWL_DELAY)
+        response = session.get(url, timeout=CRAWL_TIMEOUT, allow_redirects=True)
         if response.status_code != 200:
             return None, []
         if not _is_html_response(response):
@@ -168,7 +166,7 @@ def crawl(domain: str, session: Optional[requests.Session] = None) -> list[Crawl
 
     # Depth 1: full-fetch top candidates sorted by keyword relevance
     sorted_d1 = sorted(depth1_links, key=lambda ua: _link_relevance(ua[0], ua[1]), reverse=True)
-    fetch_d1 = sorted_d1[:MAX_DEPTH1_PAGES]
+    fetch_d1 = sorted_d1[:CRAWL_MAX_DEPTH1_PAGES]
     logger.info(f"Depth-1: fetching {len(fetch_d1)} of {len(depth1_links)} candidate pages")
 
     visited: dict[str, tuple[Optional[str], list[str]]] = {}
@@ -193,7 +191,7 @@ def crawl(domain: str, session: Optional[requests.Session] = None) -> list[Crawl
     # Depth 2: sort by keyword relevance, cap, then lightweight-fetch
     new_d2 = [(url, anchor) for url, anchor in depth2_raw if url not in candidates]
     sorted_d2 = sorted(new_d2, key=lambda ua: _link_relevance(ua[0], ua[1]), reverse=True)
-    fetch_d2 = sorted_d2[:MAX_DEPTH2_FETCHES]
+    fetch_d2 = sorted_d2[:CRAWL_MAX_DEPTH2_FETCHES]
     logger.info(f"Depth-2: {len(new_d2)} candidates, lightweight-fetching top {len(fetch_d2)}")
 
     for url, anchor in fetch_d2:

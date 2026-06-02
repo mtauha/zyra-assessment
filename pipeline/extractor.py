@@ -9,16 +9,16 @@ from bs4 import BeautifulSoup
 from google import genai
 from google.genai import types
 
-from pipeline.config import GEMINI_MODEL
+from pipeline.config import (
+    GEMINI_API_KEY, GEMINI_MODEL, GEMINI_RETRY_COUNT, GEMINI_RETRY_BACKOFF,
+    CRAWL_DELAY, CRAWL_TIMEOUT, CRAWL_USER_AGENT,
+    EXTRACTION_MAX_CONTENT_CHARS,
+)
 from pipeline.models import AdmissionsExtraction, DiscoveredPage, TuitionExtraction
 from schema import Contact, Location, Overview, PageMetadata, UniversityData
 
 logger = logging.getLogger(__name__)
 
-DELAY_SECONDS = 1.0
-TIMEOUT_SECONDS = 10
-USER_AGENT = "Mozilla/5.0 (compatible; UniversityETL/1.0)"
-MAX_CONTENT_CHARS = 32_000
 
 RELEVANCE_KEYWORDS = [
     "tuition", "deadline", "fees", "cost", "in-state", "out-of-state",
@@ -49,7 +49,7 @@ def clean_page(soup: BeautifulSoup) -> str:
     - Strips footer ONLY when it contains no relevance keywords (contact info,
       deadlines, costs are often in footers and should be preserved).
     - Converts tables to markdown and preserves H1-H3 headings.
-    - Assembles content in priority order until MAX_CONTENT_CHARS:
+    - Assembles content in priority order until EXTRACTION_MAX_CONTENT_CHARS:
         1 — Headings (H1-H3)
         2 — Tables (markdown)
         3 — Keyword-adjacent paragraphs/list items
@@ -92,7 +92,7 @@ def clean_page(soup: BeautifulSoup) -> str:
     parts: list[str] = []
     total = 0
     for _, text in blocks:
-        if total + len(text) > MAX_CONTENT_CHARS:
+        if total + len(text) > EXTRACTION_MAX_CONTENT_CHARS:
             break
         parts.append(text)
         total += len(text) + 1
@@ -163,7 +163,7 @@ def _parse_llm_response(response_text: str, model_cls: type) -> object:
     return model_cls.model_validate_json(response_text)
 
 
-def _gemini_with_retry(fn, retries: int = 2, backoff: float = 5.0):
+def _gemini_with_retry(fn, retries: int = GEMINI_RETRY_COUNT, backoff: float = GEMINI_RETRY_BACKOFF):
     """Retry fn() on transient errors with exponential backoff. ValidationError is not retried."""
     from pydantic import ValidationError
     last_exc: Exception = Exception("no attempts made")
@@ -201,9 +201,9 @@ def _fetch_and_clean(url: str) -> Optional[tuple[str, requests.Response, Beautif
     Returns (cleaned_text, response, soup) or None on any failure.
     """
     try:
-        time.sleep(DELAY_SECONDS)
+        time.sleep(CRAWL_DELAY)
         response = requests.get(
-            url, timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT},
+            url, timeout=CRAWL_TIMEOUT, headers={"User-Agent": CRAWL_USER_AGENT},
             allow_redirects=True,
         )
         if response.status_code != 200:
@@ -224,7 +224,7 @@ def _fetch_and_clean(url: str) -> Optional[tuple[str, requests.Response, Beautif
 
 
 def _extract_admissions(url: str, content: str) -> Optional[AdmissionsExtraction]:
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = EXTRACTION_PROMPT.format(url=url, content=content)
     try:
         def _call():
@@ -244,7 +244,7 @@ def _extract_admissions(url: str, content: str) -> Optional[AdmissionsExtraction
 
 
 def _extract_tuition(url: str, content: str) -> Optional[TuitionExtraction]:
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = EXTRACTION_PROMPT.format(url=url, content=content)
     try:
         def _call():

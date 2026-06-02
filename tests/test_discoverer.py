@@ -166,7 +166,7 @@ def test_discover_returns_up_to_two_per_category(mock_client_cls):
     with patch.dict("os.environ", {"GEMINI_API_KEY": "test-key"}):
         results = discover([link_d, link_t, link_f])
 
-    from pipeline.discoverer import MAX_PAGES_PER_CATEGORY
+    from pipeline.config import DISCOVERY_MAX_PAGES_PER_CATEGORY as MAX_PAGES_PER_CATEGORY
     admissions = [p for p in results if p.category == "admissions"]
     assert len(admissions) <= MAX_PAGES_PER_CATEGORY
 

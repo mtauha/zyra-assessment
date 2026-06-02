@@ -7,7 +7,11 @@ from typing import Optional
 from google import genai
 from google.genai import types
 
-from pipeline.config import GEMINI_MODEL
+from pipeline.config import (
+    GEMINI_API_KEY, GEMINI_MODEL, GEMINI_RETRY_COUNT, GEMINI_RETRY_BACKOFF,
+    DISCOVERY_CONFIDENCE_THRESHOLD, DISCOVERY_KEYWORD_SCORE_THRESHOLD,
+    DISCOVERY_MAX_PAGES_PER_CATEGORY,
+)
 from pipeline.models import CrawledLink, DiscoveredPage, DiscoveryResponse
 
 logger = logging.getLogger(__name__)
@@ -38,9 +42,6 @@ DENYLIST: set[str] = {
     "research", "faculty", "library", "parking",
 }
 
-CONFIDENCE_THRESHOLD = 0.5
-KEYWORD_SCORE_THRESHOLD = 2   # raised from 1 to reduce false positives
-MAX_PAGES_PER_CATEGORY = 2    # top-2 per category sent to LLM and extraction
 
 
 def _is_denylisted(link: CrawledLink) -> bool:
@@ -95,11 +96,11 @@ def keyword_score(link: CrawledLink, category: str) -> int:
 def shortlist_candidates(
     links: list[CrawledLink],
     category: str,
-    min_score: int = KEYWORD_SCORE_THRESHOLD,
+    min_score: int = DISCOVERY_KEYWORD_SCORE_THRESHOLD,
 ) -> list[tuple[CrawledLink, int]]:
     """
     Return (link, score) pairs above min_score and not denylisted,
-    sorted by score descending, capped at MAX_PAGES_PER_CATEGORY.
+    sorted by score descending, capped at DISCOVERY_MAX_PAGES_PER_CATEGORY.
     """
     scored = [
         (link, keyword_score(link, category))
@@ -108,7 +109,7 @@ def shortlist_candidates(
     ]
     candidates = [(link, score) for link, score in scored if score >= min_score]
     candidates.sort(key=lambda x: x[1], reverse=True)
-    return candidates[:MAX_PAGES_PER_CATEGORY]
+    return candidates[:DISCOVERY_MAX_PAGES_PER_CATEGORY]
 
 
 def _build_discovery_prompt(
@@ -148,7 +149,7 @@ def _parse_llm_response(response_text: str, model_cls: type) -> object:
     return model_cls.model_validate_json(response_text)
 
 
-def _gemini_with_retry(fn, retries: int = 2, backoff: float = 5.0):
+def _gemini_with_retry(fn, retries: int = GEMINI_RETRY_COUNT, backoff: float = GEMINI_RETRY_BACKOFF):
     """
     Call fn() and retry on transient errors with exponential backoff.
     ValidationError and other non-transient failures are not retried.
@@ -174,7 +175,7 @@ def _llm_rank(
     candidates: list[tuple[CrawledLink, int]], category: str
 ) -> list[DiscoveredPage]:
     """Ask Gemini to rank shortlisted candidates. Returns validated DiscoveredPage list."""
-    client = genai.Client(api_key=os.environ["GEMINI_API_KEY"])
+    client = genai.Client(api_key=GEMINI_API_KEY)
     prompt = _build_discovery_prompt(candidates, category)
     try:
         def _call():
@@ -188,7 +189,7 @@ def _llm_rank(
             )
         response = _gemini_with_retry(_call)
         result = _parse_llm_response(response.text, DiscoveryResponse)
-        return [p for p in result.pages if p.confidence >= CONFIDENCE_THRESHOLD]
+        return [p for p in result.pages if p.confidence >= DISCOVERY_CONFIDENCE_THRESHOLD]
     except Exception as exc:
         logger.warning(f"LLM discovery failed for category '{category}': {exc}")
         return []
@@ -197,10 +198,10 @@ def _llm_rank(
 def discover(links: list[CrawledLink]) -> list[DiscoveredPage]:
     """
     Hybrid page discovery:
-      Step A — keyword scorer shortlists up to MAX_PAGES_PER_CATEGORY per category
+      Step A — keyword scorer shortlists up to DISCOVERY_MAX_PAGES_PER_CATEGORY per category
       Step B — LLM ranks the shortlist (schema-enforced, retried on transient errors)
       Step C — heuristic fallback if LLM abstains for a category
-    Returns up to MAX_PAGES_PER_CATEGORY pages per category, sorted by confidence desc.
+    Returns up to DISCOVERY_MAX_PAGES_PER_CATEGORY pages per category, sorted by confidence desc.
     """
     discovered: list[DiscoveredPage] = []
 
@@ -216,7 +217,7 @@ def discover(links: list[CrawledLink]) -> list[DiscoveredPage]:
         llm_for_category.sort(key=lambda p: p.confidence, reverse=True)
 
         if llm_for_category:
-            discovered.extend(llm_for_category[:MAX_PAGES_PER_CATEGORY])
+            discovered.extend(llm_for_category[:DISCOVERY_MAX_PAGES_PER_CATEGORY])
         else:
             # Step C: deterministic fallback — use top heuristic candidate
             best_link, best_score = candidates[0]

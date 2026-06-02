@@ -101,7 +101,7 @@ def test_clean_page_truncates_to_max_chars():
     html = f"<html><body><p>{long_text}</p></body></html>"
     soup = BeautifulSoup(html, "html.parser")
     result = clean_page(soup)
-    from pipeline.extractor import MAX_CONTENT_CHARS
+    from pipeline.config import EXTRACTION_MAX_CONTENT_CHARS as MAX_CONTENT_CHARS
     assert len(result) <= MAX_CONTENT_CHARS + 100
 
 
