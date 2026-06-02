@@ -1,6 +1,6 @@
 # University ETL Pipeline
 
-A CLI-driven ETL pipeline that, given a university domain, automatically discovers Admissions and Tuition/Cost pages and extracts structured data into a validated JSON file.
+A CLI-driven ETL pipeline that crawls university websites, discovers Admissions and Tuition/Cost pages, extracts structured data via Gemini, and writes validated JSON output with a per-run data quality report.
 
 ## Installation
 
@@ -16,17 +16,50 @@ Get a free Gemini API key at: https://aistudio.google.com/app/apikey
 
 ## Run
 
+**Single domain:**
 ```bash
 python main.py --domain https://www.bucknell.edu
 ```
 
-Output is written to `output/<domain_slug>.json`.
+**Multiple domains:**
+```bash
+python main.py --domain https://www.bucknell.edu --domain https://www.salisbury.edu
+```
+
+**From a file** (one URL per line, `#` comments and blank lines ignored):
+```bash
+python main.py --domains-file universities.txt
+```
+
+**Combined** (flags and file are merged and deduplicated):
+```bash
+python main.py --domain https://www.bucknell.edu --domains-file others.txt
+```
+
+For each domain, two files are written to `output/`:
+- `<slug>.json` — structured `UniversityData`
+- `<slug>_quality_<YYYYMMDD_HHMMSS>.json` — data quality report
+
+A batch summary is printed after all domains complete:
+
+```
+==================================================
+Batch Summary (2 domains)
+==================================================
+  www_bucknell_edu       OK      3 pages  0 errors  1 warning
+  www_salisbury_edu      OK      2 pages  0 errors  0 warnings
+==================================================
+```
+
+Exit code is `0` if all domains succeeded with no error-severity quality issues; `1` otherwise.
 
 ## Run Tests
 
 ```bash
-pytest -v
+python -m pytest -v
 ```
+
+96 tests, all passing.
 
 ---
 
@@ -47,6 +80,7 @@ Two-stage pipeline:
 3. Ask Gemini to extract into a category-specific schema with retry (`AdmissionsExtraction` or `TuitionExtraction`)
 4. Accumulate results across multiple pages per category; deep-merge overview fields
 5. Write validated `UniversityData` to `output/<slug>.json`
+6. Run data quality checks; write `output/<slug>_quality_<timestamp>.json` with tiered issues
 
 ---
 
@@ -72,6 +106,40 @@ Crawl scope is established from the homepage's final response URL after redirect
 
 ---
 
+## Data Quality Checks
+
+After each extraction, `pipeline/validator.py` runs tiered checks against the output and writes a separate quality report file.
+
+| Severity | Check |
+|---|---|
+| `error` | `university_name` is missing |
+| `error` | No tuition items extracted |
+| `error` | No admission deadlines extracted |
+| `warning` | `location.city` or `location.state` is missing |
+| `warning` | Both `contact.phone` and `contact.email` are missing |
+| `warning` | Any `TuitionItem` has a null `cost` or `currency` |
+| `warning` | Any `AdmissionDeadline` has a null or unparseable `deadline_date` |
+
+The quality report (`output/<slug>_quality_<timestamp>.json`) looks like:
+
+```json
+{
+  "domain": "https://www.example.edu",
+  "generated_at": "2026-06-02T14:30:22",
+  "issues": [
+    {
+      "severity": "warning",
+      "field": "tuition_breakdown[2].currency",
+      "message": "currency is missing"
+    }
+  ]
+}
+```
+
+Domains with `error`-severity issues cause the process to exit with code `1`.
+
+---
+
 ## Assumptions & Limitations
 
 - **JavaScript rendering not supported** — pages requiring JS return partial data
@@ -81,6 +149,7 @@ Crawl scope is established from the homepage's final response URL after redirect
 - **Auth detection is heuristic** — JS-rendered login forms may not be caught
 - **`TuitionItem.cost` is `int`** — non-numeric values ("Contact for pricing") return `null`
 - **Gemini free tier** — ~5 API calls per university; rate limits apply for bulk runs
+- **Batch processing is sequential** — domains are processed one at a time, not in parallel
 
 ---
 
@@ -92,4 +161,4 @@ Crawl scope is established from the homepage's final response URL after redirect
 | Extraction — admissions page(s) | Extract deadlines + contact info | `AdmissionsExtraction` |
 | Extraction — tuition page(s) | Extract cost breakdown + contact info | `TuitionExtraction` |
 
-Model: `gemini-1.5-flash` (free tier). Up to ~5 Gemini API calls per university domain.
+Model: `gemini-2.5-flash` (free tier). Up to ~5 Gemini API calls per university domain.
