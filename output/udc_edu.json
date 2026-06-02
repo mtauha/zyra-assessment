@@ -1,0 +1,205 @@
+{
+  "overview": {
+    "university_name": "University of the District of Columbia",
+    "location": {
+      "city": "Washington",
+      "state": "DC",
+      "country": null,
+      "postal_code": "20008"
+    },
+    "contact": {
+      "phone": "202-274-5261",
+      "email": "admissions@udc.edu"
+    }
+  },
+  "tuition_breakdown": [
+    {
+      "fee_type": "Application Fee (Undergraduate)",
+      "cost": 50,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Application Fee (Graduate)",
+      "cost": 50,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Application Fee (F1 Visas)",
+      "cost": 50,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Activity Fee",
+      "cost": 35,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Athletic/Recreation Fee",
+      "cost": 105,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Health Services Fee",
+      "cost": 25,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Technology Fee",
+      "cost": 75,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Student Center Fee",
+      "cost": 140,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Career and Professional Fee",
+      "cost": 40,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Sustainability Fee",
+      "cost": 10,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Credit by Exam Fee (per credit hour)",
+      "cost": 50,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Transcript Fee",
+      "cost": 5,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Resident, per credit hour)",
+      "cost": 324,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Metro, per credit hour)",
+      "cost": 374,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Non-Resident, per credit hour)",
+      "cost": 680,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Engineering Resident, per credit hour)",
+      "cost": 345,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Engineering Metro, per credit hour)",
+      "cost": 400,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Undergraduate Engineering Non-Resident, per credit hour)",
+      "cost": 725,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Graduate Resident, per credit hour)",
+      "cost": 513,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Graduate Metro, per credit hour)",
+      "cost": 580,
+      "currency": "USD"
+    },
+    {
+      "fee_type": "Tuition (Graduate Non-Resident, per credit hour)",
+      "cost": 986,
+      "currency": "USD"
+    }
+  ],
+  "admission_deadlines": [
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "August 1",
+      "notes": "Undergraduate - US Students - Fall Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "Apr 30",
+      "notes": "Undergraduate - International Students - Fall Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "January 1",
+      "notes": "Undergraduate - US Students - Spring Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "Sep 1",
+      "notes": "Undergraduate - International Students - Spring Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "May 1",
+      "notes": "Undergraduate - US Students - Summer I Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "May 15",
+      "notes": "Undergraduate - US Students - Summer II Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "March 15",
+      "notes": "Graduate - US Students - Fall Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "February 15",
+      "notes": "Graduate - International Students - Fall Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "October 15",
+      "notes": "Graduate - US Students - Spring Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "September 15",
+      "notes": "Graduate - International Students - Spring Term"
+    },
+    {
+      "deadline_type": "Regular Decision",
+      "deadline_date": "April 15",
+      "notes": "Priority Application Deadline for Ph.D. in Urban Leadership and Entrepreneurship"
+    }
+  ],
+  "page_metadata": [
+    {
+      "url": "https://www.udc.edu/admissions/admission-deadlines",
+      "page_title": null,
+      "scraped_at": "2026-06-02T14:34:15.093971+00:00",
+      "status_code": "200"
+    },
+    {
+      "url": "https://www.udc.edu/admissions/transfer-students/admissions-transfer-students",
+      "page_title": null,
+      "scraped_at": "2026-06-02T14:34:31.506622+00:00",
+      "status_code": "200"
+    },
+    {
+      "url": "https://www.udc.edu/admissions/tuition-fees",
+      "page_title": null,
+      "scraped_at": "2026-06-02T14:34:46.820593+00:00",
+      "status_code": "200"
+    },
+    {
+      "url": "https://www.udc.edu/financial-aid/cost-of-attendance",
+      "page_title": null,
+      "scraped_at": "2026-06-02T14:35:11.112711+00:00",
+      "status_code": "200"
+    }
+  ]
+}

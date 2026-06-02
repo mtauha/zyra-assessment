@@ -3,7 +3,7 @@ __pycache__/
 *.pyc
 *.pyo
 .pytest_cache/
-output/
+output/*
 !output/.gitkeep
 !output/www_bucknell_edu.json
 !output/salisbury_edu.json
