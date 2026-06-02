@@ -1,8 +1,20 @@
+from enum import Enum
 from typing import Literal, Optional
 
 from pydantic import BaseModel
 
 from schema import Overview, AdmissionDeadline, TuitionItem
+
+
+class IssueSeverity(str, Enum):
+    ERROR = "error"
+    WARNING = "warning"
+
+
+class QualityIssue(BaseModel):
+    severity: IssueSeverity
+    field: str
+    message: str
 
 
 class CrawledLink(BaseModel):

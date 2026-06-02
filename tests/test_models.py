@@ -9,6 +9,29 @@ from pipeline.models import (
     CrawledLink, DiscoveredPage, DiscoveryResponse,
     AdmissionsExtraction, TuitionExtraction,
 )
+from pipeline.models import IssueSeverity, QualityIssue
+
+
+def test_quality_issue_roundtrip():
+    issue = QualityIssue(
+        severity=IssueSeverity.ERROR,
+        field="overview.university_name",
+        message="university_name is missing",
+    )
+    assert issue.severity == IssueSeverity.ERROR
+    assert issue.field == "overview.university_name"
+    dumped = issue.model_dump()
+    assert dumped["severity"] == "error"
+
+
+def test_quality_issue_warning_severity():
+    issue = QualityIssue(
+        severity=IssueSeverity.WARNING,
+        field="tuition_breakdown[0].cost",
+        message="cost is missing",
+    )
+    assert issue.severity == IssueSeverity.WARNING
+    assert issue.model_dump()["severity"] == "warning"
 
 
 # --- Schema contract tests (validates the official schema shape) ---
